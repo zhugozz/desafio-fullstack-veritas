@@ -1,11 +1,22 @@
 package main
 
 import (
-	"strconv"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
+
+// Função auxiliar para validar status
+func isValidStatus(status string) bool {
+	switch strings.ToLower(status) {
+	case "todo", "inProgress", "done":
+		return true
+	default:
+		return false
+	}
+}
 
 // GET /tasks → retorna todas as tarefas
 func GetTasks(c *gin.Context) {
@@ -24,6 +35,13 @@ func CreateTask(c *gin.Context) {
 	var task Task
 	if err := c.ShouldBindJSON(&task); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if !isValidStatus(task.Status) {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Status inválido. Use apenas: 'todo', 'inProgress' ou 'done'",
+		})
 		return
 	}
 
@@ -47,6 +65,13 @@ func UpdateTask(c *gin.Context) {
 	var updated Task
 	if err := c.ShouldBindJSON(&updated); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if !isValidStatus(updated.Status) {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Status inválido. Use apenas: 'todo', 'inProgress' ou 'done'",
+		})
 		return
 	}
 
