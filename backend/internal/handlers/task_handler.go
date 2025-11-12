@@ -1,57 +1,37 @@
-package main
+package handlers
 
 import (
+	"log"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/gin-gonic/gin"
+	"kanban/internal/models"
+	"kanban/internal/storage"
 )
-
-// Função auxiliar para validar status
-func isValidStatus(status string) bool {
-	switch strings.ToLower(status) {
-	case "todo", "inProgress", "done":
-		return true
-	default:
-		return false
-	}
-}
 
 // GET /tasks → retorna todas as tarefas
 func GetTasks(c *gin.Context) {
-	mutex.Lock()
-	defer mutex.Unlock()
-
-	tasks := []Task{}
-	for _, t := range taskStore {
-		tasks = append(tasks, t)
-	}
+	tasks := storage.GetTasks()
 	c.JSON(http.StatusOK, tasks)
 }
 
 // POST /tasks → cria nova tarefa
 func CreateTask(c *gin.Context) {
-	var task Task
+	var task models.Task
 	if err := c.ShouldBindJSON(&task); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	if !isValidStatus(task.Status) {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "Status inválido. Use apenas: 'todo', 'inProgress' ou 'done'",
-		})
+	// Validação de status
+	if task.Status != "todo" && task.Status != "inprogress" && task.Status != "done" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Status inválido. Use 'todo', 'inprogress' ou 'done'."})
 		return
 	}
 
-	mutex.Lock()
-	task.ID = idCounter
-	idCounter++
-	taskStore[task.ID] = task
-	mutex.Unlock()
-
-	c.JSON(http.StatusCreated, task)
+	created := storage.CreateTask(task)
+	c.JSON(http.StatusCreated, created)
 }
 
 // PUT /tasks/:id → atualiza tarefa
@@ -62,32 +42,25 @@ func UpdateTask(c *gin.Context) {
 		return
 	}
 
-	var updated Task
+	var updated models.Task
 	if err := c.ShouldBindJSON(&updated); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	if !isValidStatus(updated.Status) {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "Status inválido. Use apenas: 'todo', 'inProgress' ou 'done'",
-		})
+	log.Printf(" Recebendo tarefa com status: %s", updated.Status)
+
+	// Validação de status
+	if updated.Status != "todo" && updated.Status != "inprogress" && updated.Status != "done" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Status inválido. Use 'todo', 'inprogress' ou 'done'."})
 		return
 	}
 
-	mutex.Lock()
-	task, exists := taskStore[id]
-	if !exists {
-		mutex.Unlock()
+	task, ok := storage.UpdateTask(id, updated)
+	if !ok {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Tarefa não encontrada"})
 		return
 	}
-
-	task.Title = updated.Title
-	task.Description = updated.Description
-	task.Status = updated.Status
-	taskStore[id] = task
-	mutex.Unlock()
 
 	c.JSON(http.StatusOK, task)
 }
@@ -100,16 +73,10 @@ func DeleteTask(c *gin.Context) {
 		return
 	}
 
-	mutex.Lock()
-	_, exists := taskStore[id]
-	if !exists {
-		mutex.Unlock()
+	if ok := storage.DeleteTask(id); !ok {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Tarefa não encontrada"})
 		return
 	}
-
-	delete(taskStore, id)
-	mutex.Unlock()
 
 	c.Status(http.StatusNoContent)
 }
