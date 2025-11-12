@@ -1,35 +1,53 @@
 import React, { useState } from "react";
 
-export default function TaskForm({ onAdd }) {
+export default function TaskForm({ onAdd, onCancel }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-    onAdd({ title, description });
+  const handleSubmit = () => {
+    if (!title.trim()) {
+      setError("O título é obrigatório");
+      return;
+    }
+    onAdd({ title: title.trim(), description: description.trim() });
     setTitle("");
     setDescription("");
+    setError("");
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mb-4 space-y-2">
+    <div className="task-form">
+      {error && (
+        <div className="form-error">
+          {error}
+        </div>
+      )}
       <input
         type="text"
-        placeholder="Título"
+        placeholder="Título da tarefa *"
         value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        className="w-full p-2 border rounded"
+        onChange={(e) => {
+          setTitle(e.target.value);
+          setError("");
+        }}
+        onKeyPress={(e) => e.key === "Enter" && handleSubmit()}
+        autoFocus
       />
       <textarea
         placeholder="Descrição (opcional)"
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        className="w-full p-2 border rounded"
+        rows="2"
       />
-      <button type="submit" className="w-full bg-green-500 text-white py-1 rounded hover:bg-green-600 transition">
-        Adicionar
-      </button>
-    </form>
+      <div className="form-buttons">
+        <button onClick={handleSubmit} className="btn-submit">
+          Adicionar Tarefa
+        </button>
+        <button onClick={onCancel} className="btn-cancel">
+          Cancelar
+        </button>
+      </div>
+    </div>
   );
 }

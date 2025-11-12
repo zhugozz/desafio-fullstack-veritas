@@ -2,19 +2,57 @@ import React, { useState } from "react";
 import TaskCard from "./TaskCard";
 import TaskForm from "./TaskForm";
 
-export default function Column({ title, columnKey, tasks, onAdd, onMove, onDelete }) {
+export default function Column({ 
+  title, 
+  columnKey, 
+  tasks, 
+  onAdd, 
+  onMove, 
+  onDelete, 
+  onEdit,
+  onDragStart,
+  onDragOver,
+  onDrop
+}) {
   const [showForm, setShowForm] = useState(false);
+  const [isDraggedOver, setIsDraggedOver] = useState(false);
+
+  const handleDragOver = (e) => {
+    e.preventDefault(); 
+    setIsDraggedOver(true);
+    if (onDragOver) onDragOver(e);
+  };
+
+  const handleDragLeave = () => {
+    setIsDraggedOver(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDraggedOver(false);
+    if (onDrop) onDrop(columnKey);
+  };
 
   return (
-    <div className="bg-white rounded-xl shadow p-4">
-      <h2 className="text-xl font-semibold mb-3 text-gray-700">{title}</h2>
+    <div 
+      className={`column ${isDraggedOver ? 'drag-over' : ''}`}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      <div className="column-header">
+        <h2 className="column-title">{title}</h2>
+        <span className="task-count">{tasks.length}</span>
+      </div>
 
-      <button
-        onClick={() => setShowForm(!showForm)}
-        className="bg-blue-500 text-white px-3 py-1 rounded mb-3 hover:bg-blue-600 transition"
-      >
-        + Adicionar
-      </button>
+      {!showForm && (
+        <button
+          onClick={() => setShowForm(true)}
+          className="add-task-btn"
+        >
+          + Adicionar Tarefa
+        </button>
+      )}
 
       {showForm && (
         <TaskForm
@@ -22,25 +60,47 @@ export default function Column({ title, columnKey, tasks, onAdd, onMove, onDelet
             onAdd(columnKey, task);
             setShowForm(false);
           }}
+          onCancel={() => setShowForm(false)}
         />
       )}
 
-      <div className="space-y-3">
-        {tasks.map((task, index) => (
-          <TaskCard
-            key={index}
-            task={task}
-            onDelete={() => onDelete(columnKey, index)}
-            onMoveLeft={() => {
-              if (columnKey === "inProgress") onMove("inProgress", "todo", index);
-              if (columnKey === "done") onMove("done", "inProgress", index);
-            }}
-            onMoveRight={() => {
-              if (columnKey === "todo") onMove("todo", "inProgress", index);
-              if (columnKey === "inProgress") onMove("inProgress", "done", index);
-            }}
-          />
-        ))}
+      <div className="tasks-list">
+        {tasks.length === 0 ? (
+          <div className="empty-state">
+            <p>Nenhuma tarefa</p>
+            {isDraggedOver && (
+              <p className="empty-state-drop"> Solte aqui</p>
+            )}
+          </div>
+        ) : (
+          tasks.map((task, index) => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              columnKey={columnKey}
+              index={index}
+              onDelete={() => onDelete(columnKey, index)}
+              onEdit={(updatedTask) => onEdit(columnKey, index, updatedTask)}
+              onDragStart={onDragStart}
+              onMoveLeft={
+                columnKey !== "todo"
+                  ? () => {
+                      if (columnKey === "inprogress") onMove("inprogress", "todo", index);
+                      if (columnKey === "done") onMove("done", "inprogress", index);
+                    }
+                  : null
+              }
+              onMoveRight={
+                columnKey !== "done"
+                  ? () => {
+                      if (columnKey === "todo") onMove("todo", "inprogress", index);
+                      if (columnKey === "inprogress") onMove("inprogress", "done", index);
+                    }
+                  : null
+              }
+            />
+          ))
+        )}
       </div>
     </div>
   );

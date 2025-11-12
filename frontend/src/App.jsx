@@ -1,13 +1,18 @@
 import React from "react";
 import Board from "./pages/Board";
+import { Trello } from "lucide-react";
+import "./App.css";
 
 function App() {
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
-      <h1 className="text-3xl font-bold text-center mb-6 text-gray-800">
-        Kanban Board
-      </h1>
-      <Board />
+    <div className="app-container">
+      <div className="app-wrapper">
+        <div className="app-header">
+          <Trello size={48} className="header-icon" />
+          <h1 className="app-title">OrgaFlow</h1>
+        </div>
+        <Board />
+      </div>
     </div>
   );
 }
