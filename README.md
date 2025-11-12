@@ -7,22 +7,30 @@ A Fazer, Em Progresso e Concluídas.
 ## Estrutura do Projeto
 ```bash
 kanban/
- ├── backend/
- │   ├── main.go
- │   ├── handlers.go
- │   ├── models.go
- │   ├── logger.go
- │   ├── go.mod
- │   ├── go.sum
- │   └── .env
- ├── frontend/
- │   ├── package.json
- │   ├── src/
- │   └── public/
- ├── docs/
- │   ├── user-flow.png
- │   └── data-flow.png
- └── README.md
+├── backend/
+│   ├── cmd/
+│   │   └── server/
+│   │       └── main.go
+│   ├── internal/
+│   │   ├── config/
+│   │   │   └── config.go
+│   │   ├── handlers/
+│   │   │   └── task_handler.go
+│   │   ├── models/
+│   │   │   └── task.go
+│   │   └── routes/
+│   │       └── routes.go
+│   ├── go.mod
+│   ├── go.sum
+│   └── .env
+├── frontend/
+│   ├── package.json
+│   ├── src/
+│   └── public/
+├── docs/
+│   ├── user-flow.png
+│   └── data-flow.png
+└── README.md
 ```
 
 ### Instruções Para Execução
@@ -33,7 +41,7 @@ Rodar no terminal:
 ```bash
 cd backend
 go mod tidy
-go run .
+go run ./cmd/server
 ```
 
 O servidor iniciará em:
